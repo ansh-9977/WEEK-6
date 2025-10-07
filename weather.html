@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Simple India Weather & Tomorrow Forecast (No API Key)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root{
+      --bg:#0f172a;       
+      --card:#111827;     
+      --muted:#94a3b8;    
+      --text:#e5e7eb;     
+      --accent:#22d3ee;   
+      --ok:#34d399;       
+      --warn:#fbbf24;     
+      --bad:#f87171;      
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Inter,Arial;
+      background: radial-gradient(1000px 600px at 10% -10%, #1f2937 0, var(--bg) 40%, #0b1024 100%);
+      color:var(--text); display:flex; align-items:center; justify-content:center; padding:24px;
+    }
+    .app{
+      width:min(900px, 100%); background:linear-gradient(180deg,#111827e6,#0b1024f5);
+      border:1px solid #1f2937; border-radius:20px; box-shadow:0 10px 40px #0008; overflow:hidden;
+    }
+    header{display:flex; gap:12px; align-items:center; padding:18px 18px 10px; flex-wrap:wrap}
+    header h1{font-size:18px; margin:0; letter-spacing:.4px; color:#c7d2fe}
+    .row{display:flex; gap:10px; width:100%; flex-wrap:wrap}
+    input[type="text"]{
+      flex:1 1 260px; background:#0b1228; color:var(--text); border:1px solid #1e293b;
+      border-radius:12px; padding:12px 14px; outline:none; font-size:15px;
+    }
+    button{
+      background:var(--accent); color:#0b1228; border:none; border-radius:12px; padding:12px 14px;
+      font-weight:700; letter-spacing:.3px; cursor:pointer; transition:transform .06s ease;
+    }
+    button:hover{transform:translateY(-1px)}
+    button.secondary{background:#1f2937; color:#cbd5e1; border:1px solid #334155}
+    .content{display:grid; grid-template-columns:1.2fr .8fr; gap:14px; padding:12px}
+    @media (max-width:780px){ .content{grid-template-columns:1fr} }
+    .card{
+      background:linear-gradient(180deg,#0a0f20,#0a0f20f0);
+      border:1px solid #1e293b; border-radius:16px; padding:18px; min-height:120px;
+    }
+    .subtl{color:var(--muted); font-size:13px}
+    .big{
+      font-size:54px; font-weight:800; line-height:1; letter-spacing:-1px; margin:2px 0 8px;
+    }
+    .chip{
+      display:inline-flex; align-items:center; gap:8px; padding:8px 10px; border-radius:999px;
+      background:#0b1228; border:1px solid #23304b; color:#cfe8ff; font-size:13px; margin-right:6px;
+    }
+    .grid{
+      display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px;
+    }
+    @media (max-width:520px){ .grid{grid-template-columns:1fr 1fr} }
+    .kv{
+      background:#0b1228; border:1px solid #1e293b; border-radius:12px; padding:12px;
+      display:flex; flex-direction:column; gap:6px;
+    }
+    .kv b{font-size:13px; color:#cbd5e1; font-weight:600}
+    .kv span{font-size:16px}
+    .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+    .footer{display:flex; justify-content:space-between; align-items:center; padding:10px 18px 18px}
+    .fade{opacity:.85}
+    .small{font-size:12px; color:#94a3b8}
+    .title{
+      display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;
+    }
+    .title h2{margin:0; font-size:16px; color:#e0e7ff}
+    .code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:12px; color:#93c5fd}
+    .wicon{font-size:28px; margin-right:6px}
+    .flex{display:flex; align-items:center}
+    .mutebadge{border:1px solid #1f2a44; color:#9fb0cc; background:#0b1228; border-radius:999px;padding:6px 10px;font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header>
+      <h1>Weather (India-ready) • Now & Tomorrow</h1>
+      <div class="row" style="margin-left:auto">
+        <input id="cityInput" type="text" placeholder="Search city (e.g., Hyderabad, IN)" autocomplete="off" />
+        <button id="searchBtn" title="Search by city">Search</button>
+        <button id="geoBtn" class="secondary" title="Use current location">Use My Location</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <section class="card" id="currentCard">
+        <div class="title">
+          <h2 id="place">—</h2>
+          <span class="mutebadge" id="updated">Updated —</span>
+        </div>
+        <div class="flex" style="gap:10px; align-items:flex-start">
+          <div class="wicon" id="nowIcon">⛅</div>
+          <div style="flex:1">
+            <div class="big" id="nowTemp">—</div>
+            <div class="subtl" id="nowSummary">—</div>
+            <div style="margin-top:10px" id="nowChips"></div>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="kv"><b>Feels Like</b><span id="nowFeels">—</span></div>
+          <div class="kv"><b>Humidity</b><span id="nowHum">—</span></div>
+          <div class="kv"><b>Wind</b><span id="nowWind">—</span></div>
+        </div>
+      </section>
+
+      <section class="card" id="tomorrowCard">
+        <div class="title">
+          <h2>Tomorrow</h2>
+          <span class="code" id="tomDate">—</span>
+        </div>
+        <div class="flex" style="gap:10px; align-items:flex-start">
+          <div class="wicon" id="tomIcon">🌤️</div>
+          <div style="flex:1">
+            <div class="big" id="tomRange">—</div>
+            <div class="subtl" id="tomSummary">—</div>
+            <div style="margin-top:10px" id="tomChips"></div>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="kv"><b>Rain (prob. / sum)</b><span id="tomRain">—</span></div>
+          <div class="kv"><b>UV Index max</b><span id="tomUV">—</span></div>
+          <div class="kv"><b>Sunrise / Sunset</b><span id="tomSun">—</span></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="footer">
+      <div class="small fade">Data: Open-Meteo (free, no key) • Stores your last city locally</div>
+      <div class="small fade">Tip: Try “Mumbai, IN”, “Bengaluru, IN”, “Delhi, IN”</div>
+    </div>
+  </div>
+
+  <script>
+    // ----------- Helpers -----------
+    const $ = (id)=>document.getElementById(id);
+    const fmtTemp = (c)=>`${Math.round(c)}°C`;
+    const fmtPct = (p)=> (p==null||Number.isNaN(p)) ? "—" : `${Math.round(p)}%`;
+    const fmtMsToKmph = (ms)=> `${Math.round(ms*3.6)} km/h`;
+    const clsByRisk = (p)=>{
+      if (p==null) return "";
+      if (p < 30) return "ok";
+      if (p < 60) return "warn";
+      return "bad";
+    };
+    const toLocalDate = (iso, tz)=> new Date(iso + (iso.length===10?'T00:00:00':''));
+    const pad2 = (n)=>String(n).padStart(2,'0');
+
+    // Open-Meteo weather code → emoji + text
+    const WMAP = {
+      0:["☀️","Clear sky"],
+      1:["🌤️","Mainly clear"], 2:["⛅","Partly cloudy"], 3:["☁️","Overcast"],
+      45:["🌫️","Fog"], 48:["🌫️","Depositing rime fog"],
+      51:["🌦️","Light drizzle"], 53:["🌦️","Moderate drizzle"], 55:["🌧️","Dense drizzle"],
+      56:["🌧️","Freezing drizzle (light)"], 57:["🌧️","Freezing drizzle (dense)"],
+      61:["🌧️","Light rain"], 63:["🌧️","Moderate rain"], 65:["🌧️","Heavy rain"],
+      66:["🌧️","Freezing rain (light)"], 67:["🌧️","Freezing rain (heavy)"],
+      71:["🌨️","Light snow"], 73:["🌨️","Moderate snow"], 75:["🌨️","Heavy snow"],
+      77:["🌨️","Snow grains"], 80:["🌦️","Rain showers (light)"], 81:["🌧️","Rain showers (moderate)"], 82:["⛈️","Rain showers (violent)"],
+      85:["🌨️","Snow showers (light)"], 86:["🌨️","Snow showers (heavy)"],
+      95:["⛈️","Thunderstorm"], 96:["⛈️","Thunderstorm w/ hail (slight)"], 99:["⛈️","Thunderstorm w/ hail (heavy)"]
+    };
+
+    // ----------- API wrappers -----------
+    async function geocodeCity(name){
+      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=en&format=json`;
+      const r = await fetch(url);
+      if(!r.ok) throw new Error("Geocoding failed");
+      const j = await r.json();
+      if(!j.results || !j.results.length) throw new Error("Place not found");
+      const g = j.results[0];
+      return {
+        lat: g.latitude, lon: g.longitude,
+        name: g.name, admin1: g.admin1 || "", country: g.country || "",
+        tz: g.timezone || "auto"
+      };
+    }
+
+    async function fetchForecast(lat, lon, tz="auto"){
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
+        + `&current_weather=true`
+        + `&hourly=relative_humidity_2m,apparent_temperature,precipitation_probability,wind_speed_10m`
+        + `&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,uv_index_max,sunrise,sunset`
+        + `&timezone=auto`;
+      const r = await fetch(url);
+      if(!r.ok) throw new Error("Forecast fetch failed");
+      return await r.json();
+    }
+
+    // ----------- UI fill -----------
+    function fillCurrent(place, data){
+      const { current_weather, hourly, hourly_units } = data;
+      const nowTemp = current_weather?.temperature;
+      const wind = current_weather?.windspeed; // km/h directly from current_weather
+      const code = current_weather?.weathercode;
+      const [emoji, label] = WMAP[code] || ["❓","N/A"];
+
+      // pick latest humidity/apparent from hourly close to current time index
+      let hum = null, feels = null, windK = wind!=null ? `${Math.round(wind)} km/h` : "—";
+      if (hourly && hourly.time && hourly.time.length){
+        const idx = nearestIndexToNow(hourly.time);
+        hum   = hourly.relative_humidity_2m?.[idx];
+        feels = hourly.apparent_temperature?.[idx];
+      }
+
+      $("place").textContent = `${place.name}${place.admin1?`, ${place.admin1}`:""}${place.country?`, ${place.country}`:""}`;
+      $("updated").textContent = `Updated ${new Date().toLocaleString()}`;
+      $("nowIcon").textContent = emoji;
+      $("nowTemp").textContent = nowTemp!=null ? fmtTemp(nowTemp) : "—";
+      $("nowSummary").textContent = label;
+
+      $("nowChips").innerHTML = "";
+      const chip = (txt)=> {
+        const s = document.createElement("span"); s.className="chip"; s.textContent=txt; return s;
+      };
+      if(code!=null) $("nowChips").appendChild(chip(`Code ${code}`));
+      if(hum!=null) $("nowChips").appendChild(chip(`Humidity ${fmtPct(hum)}`));
+
+      $("nowFeels").textContent = feels!=null ? fmtTemp(feels) : "—";
+      $("nowHum").textContent   = hum!=null ? fmtPct(hum) : "—";
+      $("nowWind").textContent  = windK;
+    }
+
+    function fillTomorrow(data){
+      const d = data.daily;
+      if(!d || !d.time || d.time.length<2){
+        $("tomDate").textContent = "—";
+        $("tomRange").textContent = "—";
+        $("tomSummary").textContent = "No daily data";
+        $("tomIcon").textContent = "❓";
+        $("tomRain").textContent = "—";
+        $("tomUV").textContent   = "—";
+        $("tomSun").textContent  = "—";
+        return;
+      }
+      
+      const i = 1;
+      const t = d.time[i];
+      const min = d.temperature_2m_min?.[i];
+      const max = d.temperature_2m_max?.[i];
+      const rainP = d.precipitation_probability_max?.[i];
+      const rainSum = d.precipitation_sum?.[i];
+      const uv = d.uv_index_max?.[i];
+      const code = d.weathercode?.[i];
+      const sr = d.sunrise?.[i];
+      const ss = d.sunset?.[i];
+      const [emoji, label] = WMAP[code] || ["❓","N/A"];
+
+      $("tomDate").textContent = new Date(t).toLocaleDateString(undefined,{weekday:"long", day:"numeric", month:"short"});
+      $("tomIcon").textContent = emoji;
+      $("tomRange").textContent = (min!=null && max!=null) ? `${fmtTemp(min)} → ${fmtTemp(max)}` : "—";
+      $("tomSummary").textContent = label;
+
+      $("tomChips").innerHTML = "";
+      const chip = (txt, cls="")=> {
+        const s = document.createElement("span");
+        s.className = "chip " + cls; s.textContent = txt; return s;
+      };
+      if(uv!=null) $("tomChips").appendChild(chip(`UV ${uv}`, uv>=8?"bad":uv>=6?"warn":"ok"));
+      if(rainP!=null) $("tomChips").appendChild(chip(`Rain prob ${fmtPct(rainP)}`, clsByRisk(rainP)));
+
+      $("tomRain").innerHTML = `${rainP!=null?fmtPct(rainP):"—"} / ${rainSum!=null?rainSum.toFixed(1)+" mm":"—"}`;
+      $("tomUV").textContent  = uv!=null ? uv : "—";
+      if (sr && ss){
+        const sd = new Date(sr), ed = new Date(ss);
+        $("tomSun").textContent = `${pad2(sd.getHours())}:${pad2(sd.getMinutes())} / ${pad2(ed.getHours())}:${pad2(ed.getMinutes())}`;
+      } else {
+        $("tomSun").textContent = "—";
+      }
+    }
+
+    function nearestIndexToNow(timeArr){
+      // timeArr elements like "2025-09-23T06:00"
+      const now = Date.now();
+      let best = 0, bestDiff = Infinity;
+      for (let i=0;i<timeArr.length;i++){
+        const d = new Date(timeArr[i]).getTime();
+        const diff = Math.abs(d - now);
+        if (diff < bestDiff){bestDiff = diff; best = i;}
+      }
+      return best;
+    }
+
+    // ----------- Controller -----------
+    async function runForPlace(place){
+      try{
+        toggleBusy(true);
+        const data = await fetchForecast(place.lat, place.lon, place.tz);
+        fillCurrent(place, data);
+        fillTomorrow(data);
+      }catch(err){
+        alert("Error: " + err.message);
+        console.error(err);
+      }finally{
+        toggleBusy(false);
+      }
+    }
+
+    function toggleBusy(b){
+      [ "searchBtn","geoBtn","cityInput" ].forEach(id=>{
+        const el = $(id); if(!el) return;
+        el.disabled = b; el.style.opacity = b? .6 : 1;
+      });
+    }
+
+    async function searchCity(){
+      const q = $("cityInput").value.trim();
+      if(!q) return;
+      try{
+        const place = await geocodeCity(q);
+        localStorage.setItem("lastCity", JSON.stringify({ q, place }));
+        await runForPlace(place);
+      }catch(e){
+        alert(e.message || "Search failed");
+      }
+    }
+
+    async function useGeolocation(){
+      if(!navigator.geolocation){
+        alert("Geolocation not supported");
+        return;
+      }
+      toggleBusy(true);
+      navigator.geolocation.getCurrentPosition(async pos=>{
+        try{
+          const { latitude:lat, longitude:lon } = pos.coords;
+          const place = { lat, lon, name:"Your location", admin1:"", country:"", tz:"auto" };
+          localStorage.setItem("lastCity", JSON.stringify({ q:"(geo)", place }));
+          await runForPlace(place);
+        }catch(err){
+          alert("Failed: " + err.message);
+        }finally{ toggleBusy(false); }
+      }, err=>{
+        toggleBusy(false);
+        alert("Location error: " + err.message);
+      }, { enableHighAccuracy:true, timeout:10000, maximumAge:60000 });
+    }
+
+    $("searchBtn").addEventListener("click", searchCity);
+    $("geoBtn").addEventListener("click", useGeolocation);
+    $("cityInput").addEventListener("keydown", (e)=>{ if(e.key==="Enter") searchCity(); });
+
+    (async function init(){
+      // Preferred order: last city → geolocation → Hyderabad, IN
+      const saved = localStorage.getItem("lastCity");
+      if (saved){
+        try{
+          const { q, place } = JSON.parse(saved);
+          if(q && q!=="(geo)") $("cityInput").value = q;
+          await runForPlace(place);
+          return;
+        }catch{}
+      }
+      // Try geolocation quietly; if it fails, default to Hyderabad
+      try{
+        navigator.geolocation.getCurrentPosition(async pos=>{
+          const place = { lat:pos.coords.latitude, lon:pos.coords.longitude, name:"Your location", admin1:"", country:"", tz:"auto" };
+          await runForPlace(place);
+        }, async ()=>{
+          const fallback = await geocodeCity("Hyderabad, IN");
+          $("cityInput").value = "Hyderabad, IN";
+          await runForPlace(fallback);
+        });
+      }catch{
+        const fallback = await geocodeCity("Hyderabad, IN");
+        $("cityInput").value = "Hyderabad, IN";
+        await runForPlace(fallback);
+      }
+    })();
+  </script>
+</body>
+</html>
+
+
+
